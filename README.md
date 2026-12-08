@@ -7,7 +7,7 @@ Made by Kijbev, a husband and wife team. Website: [kijbev-modding.com](https://k
 ## Requirements
 
 - Farming Simulator 25, patch 1.25.1 or newer.
-- [Realistic Livestock RM](https://github.com/rittermod/FS25_RealisticLivestockRM) by Ritter (`FS25_RealisticLivestockRM`). This edition does nothing without it.
+- [Realistic Livestock RM](https://github.com/rittermod/FS25_RealisticLivestockRM) by [rittermod](https://github.com/rittermod) (`FS25_RealisticLivestockRM`). This edition does nothing without it.
 - The plain To Pasture And Back from ModHub switches itself off while Realistic Livestock RM is loaded, so only this edition runs. You do not need to remove it.
 
 ## Installation
@@ -47,4 +47,4 @@ Email kijbev-modding@proton.me with a few words about what happened, and attach 
 
 This mod is free software under the GNU General Public License v3.0 or later (GPL v3). See [LICENSE](LICENSE). It is published here, with its source, because it builds on Realistic Livestock RM, which is published under the GPL v3. The source is the `mod/` folder of this repository.
 
-Made for Realistic Livestock RM, a mod by Ritter.
+Made for [Realistic Livestock RM](https://github.com/rittermod/FS25_RealisticLivestockRM), a mod by [rittermod](https://github.com/rittermod).
