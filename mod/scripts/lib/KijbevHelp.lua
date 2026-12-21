@@ -9,7 +9,10 @@
 -- BUMP OUR_VERSION ON EVERY EDIT TO THIS FILE.
 -- =========================================================================
 
-local OUR_VERSION = 27   -- v27 (2026-10-30): fixed rows in bright white like the glyph rows 
+local OUR_VERSION = 30   -- v30 (2026-12-20): two columns that stack on their own (no rows across)
+-- v29 (2026-12-05): First-Person Cab View (FPCV_) joins the family list
+-- v28 (2026-12-02): key glyphs rebuild when the player changes a binding
+-- v27 (2026-10-30): fixed rows in bright white like the glyph rows 
 -- v26 (2026-10-19): American English in every text and comment
 
 -- SHARED THROUGH THE REAL GLOBAL TABLE (2026-10-02). FS25 runs every mod's scripts in its own
@@ -70,6 +73,7 @@ H.PREFIXES = H.PREFIXES or {
     { prefix = "LV_",      title = "Livestock Visibility",     env = "FS25_LivestockVisibility" },
     { prefix = "UBW_",     title = "Unload Bale Wrap",         env = "FS25_UnloadBaleWrap" },
     { prefix = "MCA_",     title = "Mouse Click Actions",      env = "FS25_MouseClickActions" },
+    { prefix = "FPCV_",    title = "First-Person Cab View",    env = "FS25_FirstPersonCabView" },
 }
 
 -- Short fallback lines, used until a mod ships its own kjhelp_about. Keep them
@@ -82,6 +86,7 @@ H.ABOUT = H.ABOUT or {
     ["LV_"]     = "Raises the limit on how many animals a barn displays.",
     ["UBW_"]    = "Unloads wrap film from balers and wrappers so you can load a new color.",
     ["MCA_"]    = "Hold the key to free the cursor and click vehicle controls directly.",
+    ["FPCV_"]   = "Shows your own driver, without the head, in the in-cab view.",
 }
 
 -- CONDITIONAL notes: predicates, not text. A note renders only when it is TRUE,
@@ -99,7 +104,8 @@ H.NOTES = H.NOTES or {
 -- Stand-ins for Kijbev mods whose keys are raw keyEvent and which do not carry
 -- this module yet. MCA holds R through keyEvent ON PURPOSE (registering an
 -- action on R routed R away from ACTIVATE_OBJECT and broke barn menus, field
--- 2026-06-11), and LPR reads RCtrl+Period the same way. Those bindings cannot be
+-- 2026-06-11), and LPR up to v1.0.2.0 reads RCtrl+Period the same way (v1.0.3.0 has the
+-- LPR_DUP_FINDER action and declares itself, which suppresses this fallback). Those bindings cannot be
 -- rebound and appear in no Controls menu, so a fixed string is the truthful
 -- representation, and this panel is their only documentation in the game.
 -- Always overridden by a live H.declare from the mod itself.
@@ -254,11 +260,15 @@ local function claimScreen(on)
 end
 
 -- ---------------------------------------------------------------------------
--- Layout. Two columns: sections flow left to right in pairs, wrap to a new row
--- that starts left bound, and each row advances by the TALLER of its two, so the
--- columns line up at the row top. Deliberately not balanced by height: balancing
--- moves a mod somewhere else as the installed set changes, and a reference is
--- only useful if the thing you want is where it was last time.
+-- Layout. Two columns that stack on their own (v30, lead 2026-12-20: "There should
+-- have been one column on the left, one column on the right, and not rows going
+-- across"; the rows of two left a wide gap under a short mod beside a long one).
+-- Odd numbered sections go left and even ones right, as before, so a mod stays in
+-- the same column as the installed set changes; each section now sits straight
+-- under the one above it in its column, and the panel is as tall as the taller
+-- column. Deliberately not balanced by height: balancing moves a mod somewhere
+-- else as the installed set changes, and a reference is only useful if the thing
+-- you want is where it was last time.
 -- ---------------------------------------------------------------------------
 local COL_W_MAX = 0.30     -- wrapping budget and hard ceiling, NOT the drawn width
 local COL_W_MIN = 0.16     -- keeps a one-row mod from collapsing to a sliver
@@ -536,6 +546,18 @@ end
 -- ---------------------------------------------------------------------------
 function H.registerToggle(contextName)
     if g_inputBinding == nil or InputAction == nil then return end
+    -- v28 (2026-12-02): rebuild the key glyphs when the player changes a binding. A second
+    -- key added and then removed in the controls menu stayed on the panel until a new map was
+    -- loaded (TT single player card R1). The panel stays open, undrawn, while a menu is up, and
+    -- a glyph only re-reads its keys when its action or text changes, so a panel left open across
+    -- a trip to the controls menu kept the old keys. The game announces binding changes with
+    -- INPUT_BINDINGS_CHANGED (Enterable.lua subscribes to it to re-register). Subscribed once
+    -- per mission by the owner; unsubscribed in onDeleteMap.
+    if H._bindSub ~= g_currentMission and g_messageCenter ~= nil and MessageType ~= nil
+            and MessageType.INPUT_BINDINGS_CHANGED ~= nil and g_messageCenter.subscribe ~= nil then
+        g_messageCenter:subscribe(MessageType.INPUT_BINDINGS_CHANGED, H.onBindingsChanged, H)
+        H._bindSub = g_currentMission
+    end
     local okRm = g_inputBinding.removeActionEventsByTarget ~= nil
     if okRm then g_inputBinding:removeActionEventsByTarget(H) end
     if not okRm and not H._warnedNoRemove then
@@ -628,6 +650,17 @@ function H.onToggle()
         end
         H.releaseGlyphs()
     end
+end
+
+--- v28: the player changed a key binding. Drop every glyph so the next draw re-reads the keys,
+--- and if the panel is open, collect its rows again (a new action could have gained or lost a key).
+function H.onBindingsChanged()
+    H.releaseGlyphs()
+    H._closeSig = nil   -- the close hint re-reads its key on the next draw (review 2026-12-02)
+    if H.isOpen then
+        H._sections = collectSections()
+    end
+    log("key bindings changed, glyphs rebuilt (panel %s)", H.isOpen and "open" or "closed")
 end
 
 function H.releaseGlyphs()
@@ -730,8 +763,9 @@ local function glyphFor(i, action, text)
     end
     -- setAction is NOT cheap to repeat: it reaches into the input display manager,
     -- which is withheld from the readable source so its cost is unknown. Every base
-    -- game consumer calls it ONCE at creation, never per frame. Rebinds stay safe
-    -- because glyphs are released on close and a rebind can only happen while closed.
+    -- game consumer calls it ONCE at creation, never per frame. Rebinds are picked up
+    -- because H.onBindingsChanged (INPUT_BINDINGS_CHANGED, v28) releases every glyph; the
+    -- panel can stay open across a trip to the controls menu.
     if g._kjhAction ~= action or g._kjhText ~= text then
         g._kjhAction, g._kjhText = action, text
         g:setAction(action, text, TXT_ROW)
@@ -791,13 +825,13 @@ function H.draw(tag)
     -- left column keeps the odd numbered sections and the right the even ones, so
     -- the reading order is unchanged; only the empty space goes.
     local colW = { COL_W_MIN, 0 }
-    for i = 1, #secs, 2 do
-        local a = sectionHeight(secs[i])
-        local b = (secs[i + 1] ~= nil) and sectionHeight(secs[i + 1]) or 0
-        bodyH = bodyH + math.max(a, b)
-        colW[1] = math.max(colW[1], sectionWidth(secs[i]))
-        if secs[i + 1] ~= nil then colW[2] = math.max(colW[2], sectionWidth(secs[i + 1])) end
+    local colH = { 0, 0 }
+    for i = 1, #secs do
+        local c = ((i % 2) == 1) and 1 or 2
+        colH[c] = colH[c] + sectionHeight(secs[i])
+        colW[c] = math.max(colW[c], sectionWidth(secs[i]))
     end
+    bodyH = math.max(colH[1], colH[2])
     local title = g_i18n ~= nil and g_i18n:getText("kjhelp_title") or "Unified Kijbev Modding Help Panel"
     local subtitle = g_i18n ~= nil and g_i18n:getText("kjhelp_subtitle")
         or "Keyboard shortcuts for every installed Kijbev mod"
@@ -937,16 +971,17 @@ function H.draw(tag)
     renderText(left, top - TITLE_H - SUB_H * 0.62, TXT_SUB, subtitle)
     setTextColor(1, 1, 1, 1)
 
-    local rowTop = top - TITLE_H - SUB_H
+    local bodyTop = top - TITLE_H - SUB_H
+    local colTop = { bodyTop, bodyTop }   -- v30: each column keeps its own top
     local gi = 0
     local fgi = 0   -- v22: fixed-key rows, own glyph cache index
-    for i = 1, #secs, 2 do
-        local tallest = 0
-        for col = 0, 1 do
-            local sec = secs[i + col]
+    for i = 1, #secs do
+        do
+            local col = ((i % 2) == 1) and 0 or 1
+            local sec = secs[i]
             if sec ~= nil then
                 local x = left + ((col == 1) and (colW[1] + COL_GAP) or 0)
-                local cy = rowTop
+                local cy = colTop[col + 1]
                 setTextBold(true)
                 setTextColor(0.36, 0.75, 1, 1)
                 renderText(x, cy - HEAD_H * 0.7, TXT_HEAD, sec.title)
@@ -1016,10 +1051,9 @@ function H.draw(tag)
                     end
                     cy = cy - ROW_H
                 end
-                tallest = math.max(tallest, sectionHeight(sec))
+                colTop[col + 1] = colTop[col + 1] - sectionHeight(sec)
             end
         end
-        rowTop = rowTop - tallest
     end
     -- (v14's footer close row lived here; v15 moved the hint to the title row above.)
     setTextBold(false)
@@ -1048,6 +1082,11 @@ function H.onDeleteMap(tag)
     H._candidates[tag] = nil
     elect()
     if not wasOwner then return end
+    if H._bindSub ~= nil and g_messageCenter ~= nil and g_messageCenter.unsubscribe ~= nil
+            and MessageType ~= nil and MessageType.INPUT_BINDINGS_CHANGED ~= nil then
+        g_messageCenter:unsubscribe(MessageType.INPUT_BINDINGS_CHANGED, H)
+    end
+    H._bindSub = nil
     H.isOpen = false
     H._hidHud = false   -- the mission and its HUD are going away; nothing to restore
     H.releaseGlyphs()
