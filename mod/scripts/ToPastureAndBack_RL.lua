@@ -9072,7 +9072,14 @@ end
 -- ============================================================================
 
 function ToPastureAndBack_RL:loadMap(filename)
-    Logging.info("TPAB-RL: To Pasture and Back v1.0.0.0 loading")
+    -- version from the modDesc via the mod manager, so the banner cannot drift from the shipped version
+    -- (FOUND IN TESTING (lead, 2026-12-20): the 1.0.1.0 build still printed a hardcoded v1.0.0.0)
+    local version = "?"
+    if g_modManager ~= nil and type(g_modManager.getModByName) == "function" then
+        local m = g_modManager:getModByName("FS25_ToPastureAndBack_RL")
+        if m ~= nil and m.version ~= nil then version = tostring(m.version) end
+    end
+    Logging.info("TPAB-RL: To Pasture and Back v%s loading", version)
     -- The shared help panel lists every loaded Kijbev mod, so it is set up even when this edition
     -- switches itself off further down (its own section is then hidden through KijbevHelp.hide).
     if KijbevHelp ~= nil and KijbevHelp.onLoadMap ~= nil then
