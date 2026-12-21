@@ -38,7 +38,6 @@ This mod is free software under the GNU General Public License v3.0 or later (GP
 Changelog v1.0.1.0:
 - The Kijbev help panel lists its mods in two columns, each mod straight under the one above it.
 - The help panel shows a changed key as soon as it is changed in the controls menu.
-- The help panel lists First-Person Cab View when it is installed.
 ]]></en>
         <de><![CDATA[
 To Pasture And Back (RL Edition) bringt eine Herde vom Stall auf ein Feld oder eine Weide und wieder nach Hause, mit den einzelnen Tieren von Realistic Livestock RM: Auf der Weide behält jedes Tier seine Rasse, sein Alter, sein Geschlecht und seine Ohrmarken. Fütterung, Zucht und Produktion bleiben im Stall.
@@ -70,7 +69,6 @@ Dieser Mod ist freie Software unter der GNU General Public License v3.0 oder sp�
 Changelog v1.0.1.0:
 - Das Kijbev-Hilfe-Fenster zeigt die Mods in zwei Spalten, jeder Mod direkt unter dem darüber.
 - Das Hilfe-Fenster zeigt eine geänderte Taste, sobald du sie im Steuerungsmenü änderst.
-- Das Hilfe-Fenster listet First-Person Cab View auf, wenn es installiert ist.
 ]]></de>
         <fr><![CDATA[
 To Pasture And Back (RL Edition) emmène un troupeau d'une étable vers un champ ou un pâturage, puis le ramène à la ferme, avec les animaux individuels de Realistic Livestock RM : au pâturage, chaque animal garde sa race, son âge, son sexe et ses boucles auriculaires. L'alimentation, la reproduction et la production restent dans l'étable.
@@ -102,7 +100,6 @@ Ce mod est un logiciel libre sous licence GNU General Public License v3.0 ou ult
 Changelog v1.0.1.0:
 - Le panneau d'aide Kijbev présente les mods sur deux colonnes, chaque mod juste sous celui du dessus.
 - Le panneau d'aide affiche une touche modifiée dès que vous la changez dans le menu des commandes.
-- Le panneau d'aide liste First-Person Cab View quand il est installé.
 ]]></fr>
     </description>
     <iconFilename>icon_ToPastureAndBack_RL.dds</iconFilename>
