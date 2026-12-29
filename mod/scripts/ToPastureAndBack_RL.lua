@@ -19,7 +19,7 @@
 
 ToPastureAndBack_RL = {}
 
-ToPastureAndBack_RL.DEBUG = false  -- GitHub release build 2026-11-13; true again when development resumes
+ToPastureAndBack_RL.DEBUG = true  -- development resumed 2026-12-29 (false again for the next release)
 local dbgLog  -- forward declaration; defined below, gated by DEBUG
 
 -- PCALL-FREE CALLS (TestRunner PublicLuaCheck fails any pcall/xpcall, 2026-09-09). fcall checks that
@@ -204,6 +204,7 @@ ToPastureAndBack_RL.cropLayersReady = false
 -- Covers base game (GRASS, MEADOW) and popular map additions (alfalfa, clover, etc.)
 ToPastureAndBack_RL.KNOWN_FORAGE_NAMES = {
     "GRASS", "MEADOW", "FIELDGRASS",
+    "FIELD_GRASS",  -- the same sown field grass, spelled this way on Helden
     "ALFALFA", "CLOVER",
     "GREENRYE", "FLOWERINGCATCHCROP",
 }
@@ -1507,6 +1508,31 @@ function ToPastureAndBack_RL.initDensityMap()
     return true
 end
 
+--- The FIRST cut state of a plant. fruit.cutState is the LAST one (FruitTypeDesc overwrites it per
+-- isCut state), and several maps author two: field grass 8 and 9, spinach 9 and 10, maize 9 (chopped
+-- green) and 10. Compared with the last one, the first cut state read as still standing (2026-12-29).
+-- @return number first cut state, or 0 when the plant has none (catch crops)
+function ToPastureAndBack_RL.firstCutState(fruit)
+    local first = nil
+    for state, isCut in pairs(fruit.cutStates or {}) do
+        if isCut and (first == nil or state < first) then first = state end
+    end
+    -- Le Mechet's chopped green maize (10) is a harvest target that carries no isCut flag.
+    for _, state in pairs(fruit.harvestTransitions or {}) do
+        if first ~= nil and state < first and state > (fruit.maxHarvestingGrowthState or 0)
+                and state ~= fruit.witheredState then first = state end
+    end
+    return first or fruit.cutState or 0
+end
+
+--- The type index a plant is painted with in its foliage plane, nil when it cannot be resolved.
+function ToPastureAndBack_RL.plantTypeId(fruit)
+    local okT, planeId, typeId = ToPastureAndBack_RL.fcall(getTerrainDataPlaneByName,
+        g_currentMission.terrainRootNode, fruit.layerName or fruit.name)
+    if okT and planeId ~= nil and planeId ~= 0 then return typeId end
+    return nil
+end
+
 --- Initialize forage-type foliage layers for growth state checking.
 -- Covers base game grass/meadow plus map-added forage crops (alfalfa, clover, etc.).
 -- Each has its own foliage plane with independent growth states.
@@ -1533,14 +1559,16 @@ function ToPastureAndBack_RL.initForageLayers()
                 planeId = fruit.terrainDataPlaneId,
                 startCh = fruit.startStateChannel,
                 numCh = fruit.numStateChannels,
-                cutState = fruit.cutState or 5,
+                cutState = ToPastureAndBack_RL.firstCutState(fruit),
                 groundType = fruit.groundTypeChangeType,
+                typeId = ToPastureAndBack_RL.plantTypeId(fruit),
+                isForage = true,
             }
             table.insert(ToPastureAndBack_RL.forageLayers, layer)
             ToPastureAndBack_RL.forageNameSet[name] = true
-            dbgLog("TPAB-RL: Forage layer %s: planeId=%d, channels=%d+%d, cutState=%s, groundType=%s",
+            dbgLog("TPAB-RL: Forage layer %s: planeId=%d, channels=%d+%d, cutState=%s, groundType=%s, typeId=%s",
                 name, layer.planeId, layer.startCh, layer.numCh,
-                tostring(layer.cutState), tostring(layer.groundType))
+                tostring(layer.cutState), tostring(layer.groundType), tostring(layer.typeId))
         else
             dbgLog("TPAB-RL: Forage type %s not available on this map", name)
         end
@@ -1574,28 +1602,27 @@ function ToPastureAndBack_RL.initAllCropLayers()
            and fruit.terrainDataPlaneId ~= nil
            and fruit.startStateChannel ~= nil
            and fruit.numStateChannels ~= nil
-           and (fruit.cutState or 0) > 0
-           and (fruit.minHarvestingGrowthState or 0) > 0 then
+           and ((fruit.minHarvestingGrowthState or 0) > 0 or fruit.isCatchCrop == true) then
             local layer = {
                 name = name,
                 planeId = fruit.terrainDataPlaneId,
                 startCh = fruit.startStateChannel,
                 numCh = fruit.numStateChannels,
-                cutState = fruit.cutState or 5,
+                cutState = ToPastureAndBack_RL.firstCutState(fruit),
+                minHarvest = fruit.minHarvestingGrowthState or 0,
+                maxHarvest = fruit.maxHarvestingGrowthState or 0,
+                witheredState = fruit.witheredState,
             }
             -- Editor-accurate type id (2026-06-04): the multilayer plane keys
             -- each cell by type index; resolve THIS fruit's type id so point
             -- queries can match the painted type instead of probing planes.
-            local okT, _did, _tid = ToPastureAndBack_RL.fcall(getTerrainDataPlaneByName,
-                g_currentMission.terrainRootNode, fruit.layerName or fruit.name)
-            if okT and _tid ~= nil then
-                layer.typeId = _tid
-            end
+            layer.typeId = ToPastureAndBack_RL.plantTypeId(fruit)
             table.insert(ToPastureAndBack_RL.cropLayers, layer)
         end
     end
 
     ToPastureAndBack_RL.cropLayersReady = (#ToPastureAndBack_RL.cropLayers > 0)
+    ToPastureAndBack_RL.indexPlantTypes()
     if ToPastureAndBack_RL.DEBUG then
         local _cnames = {}
         for _, _l in ipairs(ToPastureAndBack_RL.cropLayers) do table.insert(_cnames, string.format("%s(t=%s)", _l.name, tostring(_l.typeId))) end
@@ -1603,6 +1630,24 @@ function ToPastureAndBack_RL.initAllCropLayers()
     end
     dbgLog("TPAB-RL: Crop layers ready=%s, %d non-forage crop(s) cached",
         tostring(ToPastureAndBack_RL.cropLayersReady), #ToPastureAndBack_RL.cropLayers)
+end
+
+--- Index the layers by type id, so one type read answers a sample. Only when every id is resolved, above
+-- 0 and unique (one shared plane, as on every map checked); otherwise getPlantAt asks each layer.
+function ToPastureAndBack_RL.indexPlantTypes()
+    ToPastureAndBack_RL.plantByType, ToPastureAndBack_RL.plantPlaneId = nil, nil
+    local byType, planeId = {}, nil
+    for _, layers in ipairs({ToPastureAndBack_RL.forageLayers, ToPastureAndBack_RL.cropLayers}) do
+        for _, layer in ipairs(layers) do
+            local id = layer.typeId
+            if id == nil or id <= 0 or byType[id] ~= nil then return end
+            byType[id] = layer
+            planeId = planeId or layer.planeId
+        end
+    end
+    if planeId ~= nil then
+        ToPastureAndBack_RL.plantByType, ToPastureAndBack_RL.plantPlaneId = byType, planeId
+    end
 end
 
 --- Determine the field validation tier for an animal type.
@@ -1784,6 +1829,55 @@ function ToPastureAndBack_RL.getSpeciesPossessive(animalType, ctx, lowercase)
     return lowercase and "your" or "Your"
 end
 
+--- WHICH PLANT GROWS HERE (2026-12-29). All fruits of a map share one foliage plane that stores type
+-- index plus state per cell, and getDensityStatesAtWorldPos returns the state of WHATEVER is painted,
+-- even through another fruit's plane id. So a state means nothing until the type is known: wheat
+-- stubble (state 11) read through GRASS (cut state 5) was "mowed grass", and sheep were accepted on a
+-- wheat stubble field (field test 2026-12-29, Le Mechet). Every ground check asks this first.
+-- @return table|nil the forage or crop layer painted at the position (layer.isForage tells which)
+-- @return number|nil its growth state (> 0)
+function ToPastureAndBack_RL.getPlantAt(x, z)
+    local y = getTerrainHeightAtWorldPos(g_currentMission.terrainRootNode, x, 0, z)
+    local byType = ToPastureAndBack_RL.plantByType
+    if byType ~= nil then
+        local okT, cellType = ToPastureAndBack_RL.fcall(getDensityTypeIndexAtWorldPos, ToPastureAndBack_RL.plantPlaneId, x, y, z)
+        local layer = okT and byType[cellType] or nil
+        local state = layer ~= nil and ToPastureAndBack_RL.plantStateAt(layer, x, y, z) or nil
+        if state ~= nil then return layer, state end
+        return nil, nil
+    end
+    for _, layers in ipairs({ToPastureAndBack_RL.forageLayers, ToPastureAndBack_RL.cropLayers}) do
+        for _, layer in ipairs(layers) do
+            local state = ToPastureAndBack_RL.plantStateAt(layer, x, y, z)
+            if state ~= nil then return layer, state end
+        end
+    end
+    return nil, nil
+end
+
+--- The growth state of this layer's plant at a position, nil when another plant or none is painted there.
+function ToPastureAndBack_RL.plantStateAt(layer, x, y, z)
+    if layer == nil or layer.typeId == nil then return nil end
+    local okT, cellType = ToPastureAndBack_RL.fcall(getDensityTypeIndexAtWorldPos, layer.planeId, x, y, z)
+    if not okT or cellType ~= layer.typeId then return nil end
+    local okS, state = ToPastureAndBack_RL.fcall(getDensityStatesAtWorldPos, layer.planeId, x, y, z)
+    if not okS or state == nil then return nil end
+    -- Keep the plant's own state bits only: potato, beet, carrot, pea, bean and rice store loose haulm
+    -- in one more bit above them, so topped potatoes with haulm on top read 25 instead of 9.
+    state = bitAND(bitShiftRight(state, layer.startCh), 2^layer.numCh - 1)
+    if state > 0 then return state end
+    return nil
+end
+
+--- Is this crop still standing (growing, ripe, withered, or topped but not yet dug up)? Everything else
+-- is harvested. Root crops store "tops removed, roots still in the ground" ABOVE their cut state
+-- (potato 8 cut, 9 topped), so a plain state >= cutState called them harvested.
+function ToPastureAndBack_RL.isStandingCrop(layer, state)
+    if layer.cutState <= 0 or state < layer.cutState then return true end
+    if (layer.minHarvest or 0) > 0 and state >= layer.minHarvest and state <= (layer.maxHarvest or 0) then return true end
+    return state == layer.witheredState
+end
+
 --- Check forage growth state at a single world position.
 -- Reads the ground type first to determine which foliage layer owns this position,
 -- then reads that layer's growth state.
@@ -1792,6 +1886,15 @@ end
 function ToPastureAndBack_RL.getForageState(x, z)
     if not ToPastureAndBack_RL.forageReady then
         return nil, nil
+    end
+
+    -- The painted plant decides (2026-12-29). A crop cell is never forage, whatever its state reads as.
+    -- Everything below is the older read without the type, kept for plants that are no known fruit type
+    -- and for a plane whose type ids could not be resolved.
+    local plant, plantState = ToPastureAndBack_RL.getPlantAt(x, z)
+    if plant ~= nil then
+        if not plant.isForage then return nil, nil end
+        return plantState, plant.cutState > 0 and plant.cutState or math.huge
     end
 
     local terrainNode = g_currentMission.terrainRootNode
@@ -1879,6 +1982,8 @@ function ToPastureAndBack_RL.getForageState(x, z)
     --   * Hof Bergmann: FIELDGRASS/CLOVER on natural groundType=14
     --   * Any future map with non-vanilla groundType assignments
     --
+    -- CORRECTED 2026-12-29: "both are rejections" below was wrong for sheep and goats, which accept
+    -- mowed grass; stubble got them in. Known crops are now ruled out before this point.
     -- Risk profile: stale bleed-through reads on non-owning layers typically
     -- show states >= cutState (mowed range) which we treat as "not growing"
     -- via `states < layer.cutState`. So the worst case for a wheat field
@@ -1930,6 +2035,7 @@ end
 -- @return number|nil The foliage state from a matching crop layer, or nil
 -- @return number|nil The cutState of the matched crop layer
 -- @return string|nil The crop name that matched
+-- @return table|nil The crop layer (for isStandingCrop)
 function ToPastureAndBack_RL.getCropState(x, z)
     if not ToPastureAndBack_RL.cropLayersReady then
         return nil, nil, nil
@@ -1946,22 +2052,10 @@ function ToPastureAndBack_RL.getCropState(x, z)
     -- layers' typeId (resolved via getTerrainDataPlaneByName at init), and
     -- only then read the states. Grass/forage cells carry a different type,
     -- so they can never match a crop layer.
-    local checkedPlanes = {}
-    for _, layer in ipairs(ToPastureAndBack_RL.cropLayers) do
-        if layer.typeId ~= nil and checkedPlanes[layer.planeId] == nil then
-            checkedPlanes[layer.planeId] = true
-            local okT, cellType = ToPastureAndBack_RL.fcall(getDensityTypeIndexAtWorldPos, layer.planeId, x, y, z)
-            if okT and cellType ~= nil and cellType > 0 then
-                for _, cand in ipairs(ToPastureAndBack_RL.cropLayers) do
-                    if cand.planeId == layer.planeId and cand.typeId == cellType then
-                        local okS, states = ToPastureAndBack_RL.fcall(getDensityStatesAtWorldPos, layer.planeId, x, y, z)
-                        if okS and states ~= nil and states > 0 then
-                            return states, cand.cutState, cand.name
-                        end
-                    end
-                end
-            end
-        end
+    local plant, plantState = ToPastureAndBack_RL.getPlantAt(x, z)
+    if plant ~= nil then
+        if plant.isForage then return nil, nil, nil end
+        return plantState, plant.cutState, plant.name, plant
     end
 
     -- Fallback only for layers whose typeId could not be resolved at init:
@@ -1972,7 +2066,7 @@ function ToPastureAndBack_RL.getCropState(x, z)
             if ok and density ~= nil then
                 local s = bitAND(bitShiftRight(density, layer.startCh), 2^layer.numCh - 1)
                 if s > 0 then
-                    return s, layer.cutState, layer.name
+                    return s, layer.cutState, layer.name, layer
                 end
             end
         end
@@ -2017,9 +2111,15 @@ function ToPastureAndBack_RL.checkFieldForSelectiveGrazer(samplePoints, x, z, an
     -- On maps where crop fields share the grass ground type (Etruria), the
     -- forage ownership test below wrongly reports forage states on crop fields
     -- (groundType collision), so this must run before any forage acceptance.
-    if ToPastureAndBack_RL.isGrowingCropAt(samplePoints) then
+    local standingCrop, onCropField = ToPastureAndBack_RL.isGrowingCropAt(samplePoints)
+    if standingCrop then
         return false, string.format(
             g_i18n:getText("tpab_growing_crop") or "There are crops growing here. Your %s would destroy them. Find a grass field or pasture.",
+            species)
+    end
+    if onCropField then  -- stubble (field test 2026-12-29: sheep went onto wheat stubble)
+        return false, string.format(
+            g_i18n:getText("tpab_not_grass_field") or "This is not a grass field. Find a pasture with growing grass for your %s.",
             species)
     end
     local forageCount = 0
@@ -2094,9 +2194,15 @@ function ToPastureAndBack_RL.checkFieldForRoughGrazer(samplePoints, x, z, animal
     -- On maps where crop fields share the grass ground type (Etruria), the
     -- forage ownership test below wrongly reports forage states on crop fields
     -- (groundType collision), so this must run before any forage acceptance.
-    if ToPastureAndBack_RL.isGrowingCropAt(samplePoints) then
+    local standingCrop, onCropField = ToPastureAndBack_RL.isGrowingCropAt(samplePoints)
+    if standingCrop then
         return false, string.format(
             g_i18n:getText("tpab_growing_crop") or "There are crops growing here. Your %s would destroy them. Find a grass field or pasture.",
+            species)
+    end
+    if onCropField then  -- stubble (field test 2026-12-29: sheep went onto wheat stubble)
+        return false, string.format(
+            g_i18n:getText("tpab_not_grass_field") or "This is not a grass field. Find a pasture with growing grass for your %s.",
             species)
     end
     local forageCount = 0
@@ -2208,10 +2314,10 @@ function ToPastureAndBack_RL.checkFieldForForager(samplePoints, x, z, animalType
     local perSample = {}  -- for diagnostic log: list of "name:state/cutState"
 
     for _, pt in ipairs(samplePoints) do
-        local state, cutState, cropName = ToPastureAndBack_RL.getCropState(pt[1], pt[2])
+        local state, cutState, cropName, layer = ToPastureAndBack_RL.getCropState(pt[1], pt[2])
         if state ~= nil then
             cropCount = cropCount + 1
-            if state >= cutState then
+            if not ToPastureAndBack_RL.isStandingCrop(layer, state) then
                 cropCutCount = cropCutCount + 1
             else
                 cropGrowingCount = cropGrowingCount + 1
@@ -2742,9 +2848,13 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
                         local density = getDensityAtWorldPos(ToPastureAndBack_RL.densityMapId, sx, yCheck, sz)
                         local groundType = bitAND(
                             bitShiftRight(density, ToPastureAndBack_RL.densityFirstChannel), mask)
-                        local isGrass = (groundType == 14 or groundType == 15)
-                        if not isGrass and ToPastureAndBack_RL.getForageState(sx, sz) ~= nil then
-                            isGrass = true
+                        local plant = ToPastureAndBack_RL.getPlantAt(sx, sz)
+                        local isGrass
+                        if plant ~= nil then
+                            isGrass = plant.isForage == true
+                        else
+                            isGrass = groundType == 14 or groundType == 15
+                                or ToPastureAndBack_RL.getForageState(sx, sz) ~= nil
                         end
                         if isGrass then grassCount = grassCount + 1 end
                     end
@@ -7855,7 +7965,8 @@ function ToPastureAndBack_RL.findNearestBarnAnyType(maxDistance)
     for typeName, candidates in pairs(ToPastureAndBack_RL.barnCache) do
         for _, barn in ipairs(candidates) do
             local bx, bz = ToPastureAndBack_RL.getBarnCachePos(barn)
-            if bx ~= nil then
+            -- Own farm only (2026-12-29): in multiplayer this used to hand out another farm's barn.
+            if bx ~= nil and ToPastureAndBack_RL.isLocalFarm(ToPastureAndBack_RL.farmOfPlaceable(barn.placeable)) then
                 local dx = bx - px
                 local dz = bz - pz
                 local dist = math.sqrt(dx * dx + dz * dz)
@@ -10119,6 +10230,7 @@ function ToPastureAndBack_RL:deleteMap()
     ToPastureAndBack_RL.forageLayers = {}
     ToPastureAndBack_RL.cropLayersReady = false
     ToPastureAndBack_RL.cropLayers = {}
+    ToPastureAndBack_RL.plantByType = nil
     ToPastureAndBack_RL.forageNameSet = {}
     ToPastureAndBack_RL.pastureAnimalLookup = {}
 
@@ -10283,8 +10395,8 @@ end
 -- Growing-crop guard for grazers (2026-06-03)
 -- ----------------------------------------------------------------------------
 -- True when the sampled area is a STANDING non-forage crop: growing,
--- harvest-ready, or withered (state below the crop's cut state). Harvested
--- stubble (state >= cutState) does not count. Majority threshold (3 of 5
+-- harvest-ready, withered, or topped with the roots still in the ground
+-- (isStandingCrop). Harvested stubble does not count. Majority threshold (3 of 5
 -- samples) guards against edge bleed from a neighboring field, mirroring the
 -- forager check's CROP_MAJORITY_THRESHOLD.
 -- ============================================================================
@@ -10292,10 +10404,10 @@ function ToPastureAndBack_RL.isGrowingCropAt(samplePoints)
     if not ToPastureAndBack_RL.cropLayersReady then return false end
     local cropCount, growingCount = 0, 0
     for _, pt in ipairs(samplePoints) do
-        local state, cutState = ToPastureAndBack_RL.getCropState(pt[1], pt[2])
-        if state ~= nil and cutState ~= nil then
+        local state, _, _, layer = ToPastureAndBack_RL.getCropState(pt[1], pt[2])
+        if state ~= nil and layer ~= nil then
             cropCount = cropCount + 1
-            if state < cutState then
+            if ToPastureAndBack_RL.isStandingCrop(layer, state) then
                 growingCount = growingCount + 1
             end
         end
@@ -10305,7 +10417,9 @@ function ToPastureAndBack_RL.isGrowingCropAt(samplePoints)
     end
     local CROP_MAJORITY_THRESHOLD = 3
     if cropCount >= CROP_MAJORITY_THRESHOLD and growingCount >= math.ceil(cropCount / 2) then
-        return true
+        return true, true
     end
-    return false
+    -- Second value: most samples stand on a crop field, standing or harvested. Grazers need grass, and
+    -- on maps whose crop fields carry the grass ground type the ground type alone would let them in.
+    return false, cropCount >= CROP_MAJORITY_THRESHOLD
 end
