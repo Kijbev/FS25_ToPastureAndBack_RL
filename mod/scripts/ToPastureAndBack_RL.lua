@@ -2987,7 +2987,9 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
         -- With more than one herd in this run a combined message follows below. Hold back the plain one
         -- BEFORE sending: on the host the event runs at once, inside sendEvent (lead, 2026-12-29).
         if #pendings > 1 or ToPastureAndBack_RL.runWasMultiHerd then
-            ToPastureAndBack_RL.suppressLocalGrazingMsgFor = sessionId
+            -- Keyed by session: a client can drop the next herd before the first one's event is back.
+            ToPastureAndBack_RL.suppressLocalGrazingMsgFor = ToPastureAndBack_RL.suppressLocalGrazingMsgFor or {}
+            ToPastureAndBack_RL.suppressLocalGrazingMsgFor[sessionId] = true
         end
         ToPastureAndBack_RL.sendEvent(SendToPastureEvent.new(eventData))
     end
@@ -3313,9 +3315,9 @@ function ToPastureAndBack_RL.executeGrazingFromEvent(data)
         end
         return
     end
-    if ToPastureAndBack_RL.suppressLocalGrazingMsgFor ~= nil and ToPastureAndBack_RL.suppressLocalGrazingMsgFor == data.sessionId then
+    if data.sessionId ~= nil and (ToPastureAndBack_RL.suppressLocalGrazingMsgFor or {})[data.sessionId] then
         -- Per-drop on this peer shows a combined confirmation+reminder instead.
-        ToPastureAndBack_RL.suppressLocalGrazingMsgFor = nil
+        ToPastureAndBack_RL.suppressLocalGrazingMsgFor[data.sessionId] = nil
     else
         ToPastureAndBack_RL.showMessage(grazingMsg, nil, ToPastureAndBack_RL.farmOfPlaceable(barnData.placeable))
     end

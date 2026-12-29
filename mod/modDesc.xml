@@ -39,7 +39,7 @@ Changelog v1.0.2.0:
 - Cows, horses, alpacas, sheep and goats are refused on stubble. Only pigs go there.
 - Root crops with their tops cut off count as a growing crop until they are dug up.
 - Right Ctrl + J on a field shows one message, about moving the herd. The barn message only shows at a barn.
-- Right Ctrl + J picks up herds only at barns of your own farm.
+- At a barn, Right Ctrl + J picks up the herd only if the barn belongs to your farm.
 
 Changelog v1.0.1.0:
 - The Kijbev help panel lists its mods in two columns, each mod straight under the one above it.
@@ -58,7 +58,7 @@ FUNKTIONEN:
 - Tiere, die zu jung sind, um den Stall zu verlassen, bleiben im Stall, während der Rest der Herde draußen ist.
 - Ein Feld ohne Zaun bekommt einen dekorativen temporären Zaun ohne Kollision, der sich ausschalten lässt.
 - Rechte Strg + K holt die Herde auf dem Feld, auf dem du stehst, nach Hause, oder alle Herden deines Hofs, wenn du woanders bist. Standardmäßig bestätigt ein zweiter Tastendruck den Rückruf.
-- Rechte Strg + N bricht das Einsammeln ab, und jede Herde, die du mitführst, kehrt dorthin zurück, wo sie herkam.
+- Rechte Strg + N bricht das Einsammeln ab, und jede Herde, die du transportierst, kehrt dorthin zurück, wo sie herkam.
 - Rechte Strg + L zeigt, welche Herden draußen sind und wo.
 - Ein optionaler Heimruf holt um 22 Uhr alle Herden nach Hause. Eine optionale Abenderinnerung um 18 Uhr meldet, wenn noch Herden draußen sind.
 - Jeder Spieler stellt ein, wie viele Vögel ein Hühnerstall zeigt, bis zur Zahl sichtbarer Tiere von Realistic Livestock RM.
@@ -73,10 +73,10 @@ Gemacht für Realistic Livestock RM, einen Mod von Ritter.
 Dieser Mod ist freie Software unter der GNU General Public License v3.0 oder später (GPL v3). Quellcode: https://github.com/Kijbev/FS25_ToPastureAndBack_RL
 
 Changelog v1.0.2.0:
-- Kühe, Pferde, Alpakas, Schafe und Ziegen werden auf Stoppelfeldern abgelehnt. Nur Schweine dürfen dorthin.
-- Hackfrüchte, deren Kraut schon ab ist, gelten als wachsende Feldfrucht, bis sie gerodet sind.
-- Rechte Strg + J auf einem Feld zeigt eine Meldung, die zum Verlegen der Herde. Die Stallmeldung erscheint nur am Stall.
-- Rechte Strg + J sammelt Herden nur an Ställen deines eigenen Hofs ein.
+- Kühe, Pferde, Alpakas, Schafe und Ziegen dürfen nicht auf Stoppelfelder. Nur Schweine dürfen dorthin.
+- Hackfrüchte, deren Kraut schon entfernt ist, gelten als wachsende Feldfrucht, bis sie gerodet sind.
+- Rechte Strg + J auf einem Feld zeigt nur eine Meldung, und zwar die zum Verlegen der Herde. Die Stallmeldung erscheint nur am Stall.
+- An einem Stall sammelt Rechte Strg + J die Herde nur ein, wenn der Stall zu deinem Hof gehört.
 
 Changelog v1.0.1.0:
 - Das Kijbev-Hilfe-Fenster zeigt die Mods in zwei Spalten, jeder Mod direkt unter dem darüber.
@@ -113,7 +113,7 @@ Changelog v1.0.2.0:
 - Les vaches, chevaux, alpagas, moutons et chèvres sont refusés sur les chaumes. Seuls les cochons y vont.
 - Les plantes-racines dont les fanes sont coupées comptent comme une culture en croissance jusqu'à leur arrachage.
 - Ctrl droit + J sur un champ affiche un seul message, celui du déplacement du troupeau. Le message de l'étable ne s'affiche qu'à l'étable.
-- Ctrl droit + J ne récupère les troupeaux qu'aux étables de votre propre ferme.
+- À une étable, Ctrl droit + J ne récupère le troupeau que si l'étable appartient à votre ferme.
 
 Changelog v1.0.1.0:
 - Le panneau d'aide Kijbev présente les mods sur deux colonnes, chaque mod juste sous celui du dessus.
