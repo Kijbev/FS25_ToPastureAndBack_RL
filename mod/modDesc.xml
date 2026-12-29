@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<modDesc descVersion="116">
+<modDesc descVersion="117">
     <author>Kijbev</author>
-    <version>1.0.1.0</version>
+    <version>1.0.2.0</version>
     <title>
         <en>To Pasture And Back - RL</en>
         <de>Auf Die Weide Und Zurück - RL</de>
@@ -35,6 +35,12 @@ Made for Realistic Livestock RM, a mod by Ritter.
 
 This mod is free software under the GNU General Public License v3.0 or later (GPL v3). Source code: https://github.com/Kijbev/FS25_ToPastureAndBack_RL
 
+Changelog v1.0.2.0:
+- Cows, horses, alpacas, sheep and goats are refused on stubble. Only pigs go there.
+- Root crops with their tops cut off count as a growing crop until they are dug up.
+- Right Ctrl + J on a field shows one message, about moving the herd. The barn message only shows at a barn.
+- Right Ctrl + J picks up herds only at barns of your own farm.
+
 Changelog v1.0.1.0:
 - The Kijbev help panel lists its mods in two columns, each mod straight under the one above it.
 - The help panel shows a changed key as soon as it is changed in the controls menu.
@@ -66,6 +72,12 @@ Gemacht für Realistic Livestock RM, einen Mod von Ritter.
 
 Dieser Mod ist freie Software unter der GNU General Public License v3.0 oder später (GPL v3). Quellcode: https://github.com/Kijbev/FS25_ToPastureAndBack_RL
 
+Changelog v1.0.2.0:
+- Kühe, Pferde, Alpakas, Schafe und Ziegen werden auf Stoppelfeldern abgelehnt. Nur Schweine dürfen dorthin.
+- Hackfrüchte, deren Kraut schon ab ist, gelten als wachsende Feldfrucht, bis sie gerodet sind.
+- Rechte Strg + J auf einem Feld zeigt eine Meldung, die zum Verlegen der Herde. Die Stallmeldung erscheint nur am Stall.
+- Rechte Strg + J sammelt Herden nur an Ställen deines eigenen Hofs ein.
+
 Changelog v1.0.1.0:
 - Das Kijbev-Hilfe-Fenster zeigt die Mods in zwei Spalten, jeder Mod direkt unter dem darüber.
 - Das Hilfe-Fenster zeigt eine geänderte Taste, sobald du sie im Steuerungsmenü änderst.
@@ -96,6 +108,12 @@ Troupeaux au champ : vaches, buffles d'eau, moutons, chèvres, cochons, chevaux 
 Conçu pour Realistic Livestock RM, un mod de Ritter.
 
 Ce mod est un logiciel libre sous licence GNU General Public License v3.0 ou ultérieure (GPL v3). Code source : https://github.com/Kijbev/FS25_ToPastureAndBack_RL
+
+Changelog v1.0.2.0:
+- Les vaches, chevaux, alpagas, moutons et chèvres sont refusés sur les chaumes. Seuls les cochons y vont.
+- Les plantes-racines dont les fanes sont coupées comptent comme une culture en croissance jusqu'à leur arrachage.
+- Ctrl droit + J sur un champ affiche un seul message, celui du déplacement du troupeau. Le message de l'étable ne s'affiche qu'à l'étable.
+- Ctrl droit + J ne récupère les troupeaux qu'aux étables de votre propre ferme.
 
 Changelog v1.0.1.0:
 - Le panneau d'aide Kijbev présente les mods sur deux colonnes, chaque mod juste sous celui du dessus.

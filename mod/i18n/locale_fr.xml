@@ -121,7 +121,7 @@
         <text name="tpab_status_pending_line" text="%d %s de %s" />
         <text name="tpab_rl_missing" text="To Pasture and Back (RL Edition) nécessite Realistic Livestock RM. Installez et activez FS25_RealisticLivestockRM." />
         <text name="tpab_init_pending" text="Statut des animaux en cours de synchronisation, patientez." />
-        <text name="tpab_class_mismatch" text="Les porcs et les autres animaux ne peuvent pas être récupérés ensemble. Amenez vos %s à un champ et appuyez sur %s, ou appuyez sur %s pour annuler." />
+        <text name="tpab_class_mismatch" text="Les cochons et les autres animaux ne peuvent pas être récupérés ensemble. Amenez vos %s à un champ et appuyez sur %s, ou appuyez sur %s pour annuler." />
         <text name="tpab_mixed_move_prompt" text="Amenez votre troupeau mixte à un champ et appuyez sur %s." />
         <text name="tpab_mixed_now_grazing" text="Votre troupeau mixte est maintenant dehors%s." />
         <text name="tpab_additional_added" text="Animaux supplémentaires ajoutés." />

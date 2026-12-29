@@ -19,7 +19,7 @@
 
 ToPastureAndBack_RL = {}
 
-ToPastureAndBack_RL.DEBUG = true  -- development resumed 2026-12-29 (false again for the next release)
+ToPastureAndBack_RL.DEBUG = false  -- release build v1.0.2.0 (set to true when development resumes)
 local dbgLog  -- forward declaration; defined below, gated by DEBUG
 
 -- PCALL-FREE CALLS (TestRunner PublicLuaCheck fails any pcall/xpcall, 2026-09-09). fcall checks that
@@ -2940,7 +2940,6 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
     -- Per-drop: single herd this press, so no mixed/umbrella messaging.
     local batchIsMixed = false
     local batchSize = 1
-    local droppedSessionId = nil  -- captured for the combined-message suppress
 
     -- Release only the NEXT (oldest) pocketed herd at this spot.
     do
@@ -2954,7 +2953,6 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
 
         local barnName = pending.barnName or pending.barnData.name
         local sessionId = string.format("%s_%d_%d", pending.animalType, pasturePointId, math.random(10000, 99999))
-        droppedSessionId = sessionId
 
         local eventData = {
             barnWorldX = barnWorldX,
@@ -2986,6 +2984,11 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
 
         dbgLog("TPAB-RL: Sending SendToPastureEvent for session %s: %d %s from %s to (%.1f,%.1f)",
             sessionId, pending.animalCount, pending.animalType, barnName, herdX, herdZ)
+        -- With more than one herd in this run a combined message follows below. Hold back the plain one
+        -- BEFORE sending: on the host the event runs at once, inside sendEvent (lead, 2026-12-29).
+        if #pendings > 1 or ToPastureAndBack_RL.runWasMultiHerd then
+            ToPastureAndBack_RL.suppressLocalGrazingMsgFor = sessionId
+        end
         ToPastureAndBack_RL.sendEvent(SendToPastureEvent.new(eventData))
     end
 
@@ -3033,7 +3036,6 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
         -- same confirmation line a single drop shows, append the status line,
         -- and suppress the duplicate networked grazing message on THIS peer
         -- (keyed by sessionId) so a co-op partner still gets the plain one.
-        ToPastureAndBack_RL.suppressLocalGrazingMsgFor = droppedSessionId
         local dPlaceable = dropped.barnData and dropped.barnData.placeable or nil
         local dFarm = ""
         if pastureDestName ~= nil and pastureDestName ~= "" then
