@@ -18,6 +18,10 @@ Made by Kijbev, a husband and wife team. Website: [kijbev-modding.com](https://k
 
 In multiplayer, every player needs the same zip.
 
+## Guide
+
+[User's Guide](https://kijbev-modding.com/docs/to-pasture-and-back-users-guide.pdf), also in [Deutsch](https://kijbev-modding.com/docs/to-pasture-and-back-users-guide-de.pdf) and [Français](https://kijbev-modding.com/docs/to-pasture-and-back-users-guide-fr.pdf): keys, moving one herd or several at once, which animals go on which ground, and settings.
+
 ## Features
 
 - Right Ctrl + J picks up the herd at a barn, or a herd out on a field on the farmland you are standing on, to move it to another field.
