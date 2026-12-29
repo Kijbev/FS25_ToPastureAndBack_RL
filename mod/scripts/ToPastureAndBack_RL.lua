@@ -844,6 +844,7 @@ end
 --- A message with the same TOPIC replaces the older one (default topic: the text), at most three
 --- at once, each with its own reading time (KijbevMessages.push). Without the module: newest only.
 function ToPastureAndBack_RL.pushMessage(entry)
+    dbgLog("TPAB-RL: message '%s'", tostring(entry.text))
     local KM = KijbevMessages
     if KM ~= nil and KM.push ~= nil then
         KM.push(ToPastureAndBack_RL._messageQueue, entry)
@@ -2514,6 +2515,12 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
             2^ToPastureAndBack_RL.densityNumChannels - 1)
         dbgLog("TPAB-RL: Destination attempt at (%.1f, %.1f, %.1f): groundType=%d",
             x, y, z, groundType)
+    end
+    if ToPastureAndBack_RL.DEBUG and ToPastureAndBack_RL.forageReady then
+        local plant, plantState = ToPastureAndBack_RL.getPlantAt(x, z)
+        dbgLog("TPAB-RL: Plant here: %s, state %s, cut from %s",
+            plant ~= nil and tostring(plant.name) or "none", tostring(plantState),
+            plant ~= nil and tostring(plant.cutState) or "-")
     end
 
     -- UX 2026-07-09 : ownership outranks field state in refusal priority. A
@@ -5193,7 +5200,11 @@ function ToPastureAndBack_RL.startPendingGrazingForBarn(barnData, barnAnimalType
                 "%d young animal remained in %s, too young to leave the barn."),
             youngKeptCount, freshBarnName)
     end
-    ToPastureAndBack_RL.showMessage(moveMsg)
+    -- A field pickup shows its own relocate message (moveHerdToNewDestination). Until messages stacked
+    -- that one replaced this barn message, now both stayed on screen (lead, 2026-12-29).
+    if fieldOrigin == nil then
+        ToPastureAndBack_RL.showMessage(moveMsg)
+    end
 
     -- 2026-05-11 MP: broadcast pickup lock so other peers reject re-selection.
     local lockX, lockZ = ToPastureAndBack_RL.getBarnCachePos(barnData)
