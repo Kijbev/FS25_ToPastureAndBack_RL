@@ -2821,8 +2821,8 @@ function ToPastureAndBack_RL.confirmGrazingDestination()
     -- spreads across the WHOLE farmland contour, so a plowed crop field with one grass
     -- patch let grazers onto plowed ground. Backstop: sample the ACTUAL placement
     -- polygon and reject if it is mostly not grass. Selective + rough grazers only;
-    -- pigs (forager) exempt. AND-composed with upstream guards. "Grass" = groundType
-    -- 14/15 (primary) OR a real forage layer (secondary). Density-not-ready -> skip.
+    -- pigs (forager) exempt. AND-composed with upstream guards. "Grass" = a forage plant
+    -- painted there; no known plant: groundType 14/15 or the older read. Density-not-ready -> skip.
     if not isPastureDestination and fieldContour ~= nil and #fieldContour >= 3
             and ToPastureAndBack_RL.densityReady then
         local coverTier = ToPastureAndBack_RL.getAnimalFieldTier(animalType)
